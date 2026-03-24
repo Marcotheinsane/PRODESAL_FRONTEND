@@ -1,0 +1,451 @@
+================================================================================
+MANUAL DE DESARROLLO - SISTEMA INDAP FRONTEND
+================================================================================
+
+TABLA DE CONTENIDOS:
+1. Estructura General del Proyecto
+2. Componentes Principales
+3. Cómo Funciona cada Vista
+4. Patrones de Datos y API
+5. Pasos para Crear una Vista Similar
+6. Explicación de Conceptos Clave
+
+================================================================================
+1. ESTRUCTURA GENERAL DEL PROYECTO
+================================================================================
+
+/src
+  ├── components/
+  │   ├── navbar.vue        # Barra superior con navegación
+  │   ├── sidebar.vue       # Panel lateral con menú
+  │   └── Layout.vue        # Componente de diseño (NO USADO)
+  ├── views/
+  │   ├── Dashboard.vue     # Panel principal con estadísticas
+  │   ├── Productores.vue   # Listado filtrable de productores
+  │   ├── asuntos.vue       # Gestión de asuntos/reuniones
+  │   └── Login.vue         # Página de autenticación
+  ├── layouts/
+  │   └── DashboardLayout.vue  # Layout principal para vistas autenticadas
+  ├── router/
+  │   └── index.js          # Configuración de rutas
+  ├── api/
+  │   └── client.js         # Cliente HTTP (Axios) para conectar con backend
+  └── style.css             # Estilos Tailwind CSS
+
+================================================================================
+2. COMPONENTES PRINCIPALES
+================================================================================
+
+A. NAVBAR (navbar.vue)
+   Propósito: Mostrar logo y botón de salir
+   Características:
+   - Logo "PRODESAL"
+   - Muestra ruta activa con subrayado
+   - Botón "Cerrar Sesión"
+   
+B. SIDEBAR (sidebar.vue)
+   Propósito: Navegación principal
+   Características:
+   - Links a Dashboard, Productores, Asuntos
+   - Indicador visual de página activa (borde izquierdo)
+   - Colores consistentes (emerald)
+
+C. DASHBOARDLAYOUT (DashboardLayout.vue)
+   Propósito: Estructura principal para todas las vistas
+   Estructura:
+   - Navbar en la parte superior
+   - Sidebar en la izquierda
+   - router-view para contenido dinámico
+
+================================================================================
+3. CÓMO FUNCIONA CADA VISTA
+================================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+A. PRODUCTORES.VUE - Sistema de Filtros y Búsqueda
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+PASO 1: Cargar Datos
+  - onMounted() llama a cargarProductores()
+  - cargarProductores() hace 2 peticiones:
+    a) GET /clientes/ → obtiene lista de productores
+    b) GET /asistencias/ → obtiene registros de asistencia
+
+  POR QUÉ dos peticiones:
+    Los clientes y asistencias están en tablas separadas en la BD.
+    Necesitamos combinarlas para calcular tasa de asistencia.
+
+PASO 2: Procesar Datos
+  - Crear objeto asistenciasPorCliente {}
+  - Iterar cada asistencia sumando:
+    * total: cuántas instancias se registró
+    * presentes: cuántas asistió
+  - Mapear clientes añadiendo totales y tasa
+
+  FÓRMULA TASA:
+    tasa = (presentes / total) * 100
+    Ejemplo: 3 presentes de 4 = 75%
+
+PASO 3: Aplicar Filtros
+  filtrarProductores() hace:
+    - Búsqueda por RUT o nombre (includes())
+    - Filtrar por sector (match exacto)
+    - Ordenar por tasa (menor a mayor o mayor a menor)
+
+PASO 4: Mostrar en Tabla
+  - Cada fila tiene color según tasa:
+    * Rojo (0-50%):      bg-red-500/600
+    * Amarillo (50-75%): bg-yellow-500
+    * Verde (75%+):      bg-green-600
+
+PASO 5: Ver Detalles (Modal)
+  - Click en "Ver Ficha"
+  - verDetalles(productor) carga asuntos específicos
+  - cargarAsuntosDelCliente(id) agrupa asistencias por asunto
+  - Muestra grid de tarjetas con detalles por asunto
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B. ASUNTOS.VUE - Gestión y Historial
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ESTRUCTURA PRINCIPAL:
+  1. Stats: Números totales (asuntos, instancias, asistentes)
+  2. Tabla: Listado de todos los asuntos
+  3. Botones de acción: Historial, Asistentes, Editar, Eliminar
+  4. Modales: Formularios y visualización de datos
+
+HISTORIAL DEL ASUNTO:
+  verHistorial(asunto):
+    - GET /asuntos/{id}/ → obtiene detalles y registros
+    - registros = instancias específicas de ese asunto
+    - Expande para mostrar asistentes por instancia
+
+  cargarAsistentesRegistro(registroId):
+    - GET /asistencias/ (SIN filtro, obtiene todo)
+    - Filtra localmente: solo los del registro específico
+    - Busca nombres en lista de clientes cargados
+    - Separa en presentes y ausentes
+
+  POR QUÉ filtrar local:
+    El parámetro de API podría no funcionar bien.
+    Filtrar en el frontend es más seguro y controlable.
+
+RESUMEN VISUAL:
+  Cuando expandes una instancia ves:
+  ┌─────────────────────────────┐
+  │ Total: 4  |  Presentes: 3  | Ausentes: 1 │
+  ├─────────────────────────────┤
+  │ [PRESENTES]                  │
+  │ - Juan Pérez (Presente)      │
+  │ - María García (Presente)    │
+  │ - Pedro López (Presente)     │
+  ├─────────────────────────────┤
+  │ [AUSENTES]                   │
+  │ - Carlos Ruiz (Ausente)      │
+  └─────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+C. DASHBOARD.VUE - Panel Estadístico
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SECCIONES:
+
+1. STATS GRID (4 columnas)
+   - Total Clientes Registrados
+   - Clientes con Asistencia
+   - Asuntos Activos
+   - Total Registros de Asistencia
+
+2. CHARTS (2 columnas)
+   - Participantes por Tipo de Asunto (gráfico barras)
+   - Cobertura por Sector (gráfico barras)
+
+3. REGISTRADOS VS ASISTIDOS
+   Tabla con:
+   - Asunto
+   - Cuántos se registraron
+   - Cuántos asistieron
+   - Cuántos NO asistieron
+   - Tasa con barra visual
+
+4. ASUNTOS RECIENTES
+   Últimos 5 asuntos creados
+
+CÁLCULOS IMPORTANTES:
+  - porcentajeCobertura = (clientesConAsistencia / totalClientes) * 100
+  - tasaAsistenciaGlobal = (presentes / totales) * 100
+
+================================================================================
+4. PATRONES DE DATOS Y API
+================================================================================
+
+ESTRUCTURA DE DATOS PRINCIPALES:
+
+Cliente:
+{
+  id: número
+  nombre: string (o nombres + apellidos)
+  rut: string
+  sector: string (agrícola, ganadería, etc)
+  telefono: string
+  email: string
+}
+
+Asunto:
+{
+  id: número
+  nombre: string
+  tipo: string (reunión, taller, gira, etc)
+  registros: Array<RegistroAsunto>
+  instancias_count: número
+  asistencias_count: número
+}
+
+RegistroAsunto:
+{
+  id: número
+  asunto: Asunto
+  fecha: date
+  total_asistentes: número
+}
+
+Asistencia:
+{
+  id: número
+  cliente: número (client_id)
+  registro_asunto: número o objeto RegistroAsunto
+  presente: boolean (true/false)
+}
+
+PATRONES DE CONSULTA API:
+
+// Obtener todos con límite
+GET /clientes/?limit=10000
+
+// Buscar con parámetro
+GET /clientes/?search=rut_o_nombre
+
+// Filtrar por relación
+GET /asistencias/?cliente=123
+
+// Filtrar por relación (alternativa)
+GET /asistencias/?registro_asunto_id=456
+
+================================================================================
+5. PASOS PARA CREAR UNA VISTA SIMILAR
+================================================================================
+
+ESCENARIO: Crear vista "Reportes" con tabla filtrable
+
+PASO 1: Crear archivo componente
+  /src/views/Reportes.vue
+  
+PASO 2: Estructura básica
+  <template>
+    <div>
+      <header>Título</header>
+      <section>Filtros</section>
+      <article>Tabla/Contenido</article>
+    </div>
+  </template>
+  
+  <script setup>
+    import { ref, computed, onMounted } from 'vue'
+    import api from '../api/client'
+    // Variables reactivas aquí
+  </script>
+
+PASO 3: Definir variables reactivas
+  const allData = ref([])           // Datos sin filtrar
+  const filteredData = ref([])      // Datos filtrados
+  const filters = ref({
+    search: '',
+    category: ''
+  })
+
+PASO 4: Crear función de carga
+  const cargarDatos = async () => {
+    try {
+      const response = await api.get('/endpoint/', {
+        params: { limit: 10000 }
+      })
+      allData.value = response.data.results || []
+      filtrarDatos()  // Aplicar filtros iniciales
+    } catch (error) {
+      console.error('Error:', error)
+    }
+  }
+
+PASO 5: Crear función de filtrado
+  const filtrarDatos = () => {
+    let resultado = [...allData.value]
+    
+    // Aplicar búsqueda
+    if (filters.value.search) {
+      resultado = resultado.filter(item =>
+        item.nombre.toLowerCase().includes(
+          filters.value.search.toLowerCase()
+        )
+      )
+    }
+    
+    // Aplicar otros filtros
+    if (filters.value.category) {
+      resultado = resultado.filter(
+        item => item.categoria === filters.value.category
+      )
+    }
+    
+    filteredData.value = resultado
+  }
+
+PASO 6: Crear interfaz de filtros
+  <section class="card mb-8">
+    <input
+      v-model="filters.search"
+      @keyup="filtrarDatos"
+      placeholder="Buscar..."
+    />
+    <select v-model="filters.category" @change="filtrarDatos">
+      <option value="">Todas</option>
+      <!-- opciones -->
+    </select>
+    <button @click="resetFiltros">Limpiar</button>
+  </section>
+
+PASO 7: Crear tabla
+  <article class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Columna 1</th>
+          <th>Columna 2</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="item in filteredData" :key="item.id">
+          <td>{{ item.propiedad1 }}</td>
+          <td>{{ item.propiedad2 }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+PASO 8: Montar en inicio
+  onMounted(() => {
+    cargarDatos()
+  })
+
+PASO 9: Importar en router
+  // En router/index.js
+  {
+    path: 'reportes',
+    name: 'Reportes',
+    component: () => import('@/views/Reportes.vue'),
+  }
+
+PASO 10: Agregar a sidebar
+  // En components/sidebar.vue
+  <router-link to="/reportes">
+    <span>Reportes</span>
+  </router-link>
+
+================================================================================
+6. EXPLICACIÓN DE CONCEPTOS CLAVE
+================================================================================
+
+A. REACTIVIDAD EN VUE:
+   ref() crea una variable reactiva. Cambios en ref() actualizar automáticamente
+   la vista. Ejemplo:
+   
+   const contador = ref(0)
+   contador.value++  // Necesitas .value para acceder
+   {{ contador }}    // En template no necesitas .value
+
+B. COMPUTED:
+   Propiedades calculadas que se recalculan cuando sus dependencias cambian.
+   Útil para sumas, promedios, filtros básicos:
+   
+   const promedio = computed(() => {
+     return datos.value.reduce((a, b) => a + b) / datos.value.length
+   })
+
+C. V-FOR:
+   Itera sobre arrays. Siempre necesita :key única:
+   
+   <tr v-for="item in items" :key="item.id">
+     {{ item.nombre }}
+   </tr>
+
+D. V-IF y V-SHOW:
+   v-if: No renderiza si es false (mejor para código que no se muestra)
+   v-show: Usa CSS display (mejor para toggle frecuente)
+   
+   <div v-if="mostrarDetalle">Contenido</div>
+   <div v-show="expandido">Siempre renderizado</div>
+
+E. V-MODEL:
+   Binding bidireccional (input ↔ variable):
+   
+   <input v-model="searchText" />
+   // searchText cambia mientras escribes
+
+F. ASYNC/AWAIT:
+   Para llamadas a API:
+   
+   const cargar = async () => {
+     const response = await api.get('/endpoint/')
+     datos.value = response.data
+   }
+
+G. TAILWIND CSS:
+   Framework de utilidades. Clases simples para estilos:
+   
+   class="bg-emerald-700 text-white px-4 py-2 rounded"
+   - bg-emerald-700:  color fondo
+   - text-white:      color texto
+   - px-4:            padding horizontal
+   - py-2:            padding vertical
+   - rounded:         bordes redondeados
+
+H. MODALES:
+   Diálogos superpuestos. Estructura:
+   
+   <div v-if="mostrar" class="fixed inset-0">
+     <div class="bg-white rounded">
+       <h2>Título</h2>
+       <p>Contenido</p>
+       <button @click="mostrar = false">Cerrar</button>
+     </div>
+   </div>
+
+================================================================================
+7. DEBUGGING Y ERRORES COMUNES
+================================================================================
+
+ERROR: "Cannot read property 'nombre' of undefined"
+SOLUCIÓN: Usar v-if antes de acceder a propiedades:
+  <p v-if="productor">{{ productor.nombre }}</p>
+
+ERROR: "computed property name not a string"
+SOLUCIÓN: Asegurarse que :key sea un valor único y estable
+  ✓ :key="item.id"
+  ✗ :key="index" (cambios al hacer filter)
+
+ERROR: Infinite loop en computed
+SOLUCIÓN: Computed depende de variables que no deberías cambiar dentro
+  No hacer api.get() dentro de computed
+
+ERROR: "Cannot assign to read only property"
+SOLUCIÓN: Usar .value en ref(), o v-model para inputs
+  ✓ contador.value = 5
+  ✗ contador = 5
+
+================================================================================
+FIN DEL MANUAL
+================================================================================
+
+Para más ayuda, consulta:
+- Documentación Vue: https://vuejs.org/
+- Documentación Tailwind: https://tailwindcss.com/
+- Documentación Axios: https://axios-http.com/

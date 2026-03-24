@@ -1,0 +1,1733 @@
+<template>
+  <Layout>
+    <div>
+      <!-- Page Header -->
+      <div class="mb-8">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <h1 class="text-4xl font-bold text-primary-600">Asuntos</h1>
+            <p class="text-gray-600 mt-2">Gestión de reuniones, talleres y actividades</p>
+          </div>
+          <button @click="mostrarFormularioNuevo" class="btn btn-primary">
+            + Nuevo Asunto
+          </button>
+        </div>
+      </div>
+
+    <!-- Error/Success Messages -->
+    <div v-if="mensaje.texto" :class="['mensaje', mensaje.tipo]">
+      {{ mensaje.texto }}
+      <button @click="mensaje.texto = ''" class="btn-close">×</button>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value">{{ asuntos.length }}</div>
+        <div class="stat-label">Asuntos Únicos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ totalInstancias }}</div>
+        <div class="stat-label">Total Instancias</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ totalAsistentes }}</div>
+        <div class="stat-label">Asistentes Registrados</div>
+      </div>
+    </div>
+
+    <!-- Asuntos Table -->
+    <div class="asuntos-table-wrapper">
+      <table class="asuntos-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Tipo</th>
+            <th>Instancias</th>
+            <th>Última Fecha</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="asunto in asuntos" :key="asunto.id" class="asunto-row">
+            <td class="nombre">{{ asunto.nombre }}</td>
+            <td class="tipo">
+              <span class="tipo-badge" :class="getBadgeClass(asunto.tipo)">
+                {{ formatTipo(asunto.tipo) }}
+              </span>
+            </td>
+            <td class="instancias">{{ asunto.total_instancias }}</td>
+            <td class="fecha">{{ getUltimaFecha(asunto) || '—' }}</td>
+            <td class="acciones">
+              <button 
+                class="btn-action btn-historial" 
+                @click="verHistorial(asunto)"
+                title="Ver historial de instancias"
+              >
+                Historial
+              </button>
+              <button 
+                class="btn-action btn-asistentes" 
+                @click="verAsistentes(asunto)"
+                title="Registrar asistentes"
+              >
+                Asistentes
+              </button>
+              <button 
+                class="btn-action btn-editar" 
+                @click="editarAsunto(asunto)"
+                title="Editar"
+              >
+                Editar
+              </button>
+              <button 
+                class="btn-action btn-eliminar" 
+                @click="eliminarAsunto(asunto)"
+                title="Eliminar"
+              >
+                Eliminar
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div v-if="asuntos.length === 0" class="tabla-vacia">
+        <p>No hay asuntos registrados</p>
+      </div>
+    </div>
+
+    <!-- Modal: Nuevo/Editar Asunto -->
+    <div v-if="mostrarFormulario" class="modal-overlay" @click.self="cerrarFormulario">
+      <div class="modal-content">
+        <button class="btn-close-modal" @click="cerrarFormulario">×</button>
+        <h2>{{ formulario.id ? 'Editar Asunto' : 'Nuevo Asunto' }}</h2>
+        
+        <form @submit.prevent="guardarAsunto">
+          <div class="form-group">
+            <label>Nombre *</label>
+            <input 
+              v-model="formulario.nombre" 
+              type="text" 
+              required 
+              placeholder="Ej: Mi PyME Rural"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Tipo *</label>
+            <select v-model="formulario.tipo" required>
+              <option value="">Seleccionar tipo...</option>
+              <option value="reunion">Reunión</option>
+              <option value="taller">Taller</option>
+              <option value="entrega_semillas">Entrega de Semillas</option>
+              <option value="mercado">Mercado Campesino</option>
+              <option value="gira">Gira/Visita Técnica</option>
+              <option value="charla">Charla/Capacitación</option>
+              <option value="otro">Otro</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Descripción</label>
+            <textarea 
+              v-model="formulario.descripcion" 
+              placeholder="Descripción del asunto..."
+            ></textarea>
+          </div>
+
+          <div v-if="formulario.id" class="form-group">
+            <label>Asistentes Fijos (Clientes Asociados)</label>
+            <p class="form-hint">Selecciona los clientes que participan en este asunto</p>
+            
+            <!-- Búsqueda -->
+            <input 
+              v-model="busquedaAsistentesFijos" 
+              type="text" 
+              placeholder="Buscar por RUT, nombre o sector..."
+              class="input-filtro"
+              style="margin-bottom: 1rem;"
+            />
+            
+            <!-- Selector sector -->
+            <select v-model="filtroSectorAsistentesFijos" class="select-filtro" style="margin-bottom: 1rem;">
+              <option value="">Todos los sectores</option>
+              <option v-for="sector in sectoresUnicos" :key="sector" :value="sector">
+                {{ sector }}
+              </option>
+            </select>
+
+            <!-- Contador -->
+            <div class="info-contador" style="margin-bottom: 1rem;">
+              Seleccionados: <strong>{{ formulario.asistentes?.length || 0 }}</strong> de {{ clientesFiltradosAsistentes.length }}
+            </div>
+
+            <!-- Checkboxes de clientes -->
+            <div class="checkbox-group" style="max-height: 300px; overflow-y: auto; border: 1px solid #ddd; padding: 1rem; border-radius: 4px;">
+              <label v-for="cliente in clientesFiltradosAsistentes" :key="cliente.id" class="checkbox-item">
+                <input 
+                  type="checkbox" 
+                  :value="cliente.id" 
+                  v-model="formulario.asistentes"
+                />
+                <span class="cliente-info">
+                  <span class="rut">{{ cliente.rut }}</span>
+                  <span class="nombre">{{ cliente.nombres }} {{ cliente.apellidos }}</span>
+                  <span class="sector">{{ cliente.sector }}</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" @click="cerrarFormulario">Cancelar</button>
+            <button type="submit" class="btn-primary" :disabled="cargando">
+              {{ cargando ? 'Guardando...' : 'Guardar Asunto' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Historial de Instancias -->
+    <div v-if="mostrarHistorial" class="modal-overlay" @click.self="cerrarHistorial">
+      <div class="modal-content modal-lg">
+        <button class="btn-close-modal" @click="cerrarHistorial">×</button>
+        <h2>Historial: {{ historialAsunto?.nombre }}</h2>
+        <p class="modal-subtitle">Todas las instancias (en orden cronológico)</p>
+
+        <div class="registros-list">
+          <div 
+            v-for="registro in historialAsunto?.registros || []" 
+            :key="registro.id" 
+            class="registro-card"
+          >
+            <div class="registro-header">
+              <div class="registro-fecha">
+                <span class="fecha-label">{{ formatFecha(registro.fecha) }}</span>
+              </div>
+              <div class="registro-info">
+                <p class="lugar"><strong>📍 Lugar:</strong> {{ registro.lugar }}</p>
+                <p class="responsable"><strong>👤 Responsable:</strong> {{ registro.responsable }}</p>
+              </div>
+              <div class="registro-stats">
+                <button 
+                  class="stat stat-expandible" 
+                  @click="() => { expandidosState[registro.id] = !expandidosState[registro.id]; if (expandidosState[registro.id] && asistentesState[registro.id].length === 0) cargarAsistentesRegistro(registro.id) }"
+                  :title="expandidosState[registro.id] ? 'Ocultar' : 'Ver asistentes'"
+                >
+                  <span class="icon-expand">{{ expandidosState[registro.id] ? '▼' : '▶' }}</span>
+                  <strong>👥 Registrados:</strong> <span class="count count-total">{{ registro.total_asistentes }}</span>
+                </button>
+                <div class="stats-bar">
+                  <div class="stats-progress">
+                    <div 
+                      class="progress-presente" 
+                      :style="{ width: registro.total_asistentes > 0 ? (registro.presentes / registro.total_asistentes * 100) + '%' : '0%' }"
+                      :title="registro.presentes + ' presentes'"
+                    ></div>
+                  </div>
+                  <span class="stat presentes">
+                    <strong>✓ Presentes:</strong> <span class="count">{{ registro.presentes }}</span>
+                  </span>
+                  <span class="stat ausentes">
+                    <strong>✗ Ausentes:</strong> <span class="count">{{ registro.ausentes }}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            
+            <div v-if="expandidosState[registro.id]" class="registro-asistentes">
+              <div v-if="!asistentesState[registro.id] || asistentesState[registro.id].length === 0" class="asistentes-vacio">Sin registros de asistencia</div>
+              <div v-else class="asistentes-list">
+                <h4>Clientes Registrados ({{ asistentesState[registro.id]?.length || 0 }})</h4>
+                <div class="asistentes-grid">
+                  <div v-for="asistente in asistentesState[registro.id]" :key="asistente.id" class="asistente-card">
+                    <div class="asistente-avatar">
+                      {{ asistente.cliente_nombre.charAt(0).toUpperCase() }}
+                    </div>
+                    <div class="asistente-info">
+                      <div class="asistente-nombre">{{ asistente.cliente_nombre }}</div>
+                      <div class="asistente-rut">{{ asistente.cliente_rut }}</div>
+                    </div>
+                    <div class="asistente-estado">
+                      <span v-if="asistente.presente" class="badge-presente">✓ Asistió</span>
+                      <span v-else class="badge-ausente">✗ Ausente</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="!historialAsunto?.registros || historialAsunto.registros.length === 0" class="vacio">
+          No hay instancias registradas para este asunto
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-secondary" @click="cerrarHistorial">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Registrar Asistentes -->
+    <div v-if="mostrarRegistroAsistentes" class="modal-overlay" @click.self="cerrarRegistroAsistentes">
+      <div class="modal-content modal-lg modal-asistentes">
+        <button class="btn-close-modal" @click="cerrarRegistroAsistentes">×</button>
+        <h2>Registrar Asistentes</h2>
+        <p class="modal-subtitle">{{ asuntoActual?.nombre }}</p>
+
+        <!-- Selector de Instancia -->
+        <div class="form-group">
+          <label>Seleccionar Instancia *</label>
+          <select v-model="registroAsuntoSeleccionado" required>
+            <option value="">Seleccionar fecha...</option>
+            <option 
+              v-for="registro in asuntoActual?.registros || []" 
+              :key="registro.id" 
+              :value="registro.id"
+            >
+              {{ formatFecha(registro.fecha) }} - {{ registro.lugar }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Búsqueda y filtros -->
+        <div class="filtros">
+          <input 
+            v-model="busquedaCliente" 
+            type="text" 
+            placeholder="Buscar por RUT, nombre o sector..."
+            class="input-filtro"
+          />
+          <select v-model="filtroSector" class="select-filtro">
+            <option value="">Todos los sectores</option>
+            <option v-for="sector in sectoresUnicos" :key="sector" :value="sector">
+              {{ sector }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Clientes con checkboxes -->
+        <div class="clientes-checkbox-list">
+          <div class="info-contador">
+            <strong>Seleccionados:</strong> <span class="count-highlight">{{ clientesSeleccionados.length }}</span> de {{ clientesFiltrados.length }} asistentes fijos
+          </div>
+
+          <div v-if="clientesFiltrados.length === 0" class="vacio" style="padding: 2rem; text-align: center; color: #999;">
+            <p v-if="!asuntoActual?.asistentes || asuntoActual.asistentes.length === 0">
+              No hay asistentes fijos asignados a este asunto.<br/>
+              Ve a "Editar" y agrega ahora.
+            </p>
+            <p v-else>
+              No hay coincidencias con los filtros aplicados.
+            </p>
+          </div>
+
+          <div v-else class="checkbox-group">
+            <label v-for="cliente in clientesFiltrados" :key="cliente.id" class="checkbox-item cliente-card">
+              <input 
+                type="checkbox" 
+                :value="cliente.id" 
+                v-model="clientesSeleccionados"
+              />
+              <div class="cliente-content">
+                <div class="cliente-header">
+                  <span class="rut">{{ cliente.rut }}</span>
+                  <span class="sector-badge">{{ cliente.sector }}</span>
+                </div>
+                <div class="cliente-name">{{ cliente.nombres }} {{ cliente.apellidos }}</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-secondary" @click="cerrarRegistroAsistentes">Cancelar</button>
+          <button 
+            class="btn-primary" 
+            @click="registrarAsistentes"
+            :disabled="cargando || !registroAsuntoSeleccionado || clientesSeleccionados.length === 0"
+          >
+            {{ cargando ? 'Registrando...' : `Registrar Asistentes (${clientesSeleccionados.length})` }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import api from '@/api/client'
+
+const router = useRouter()
+const API_URL = 'http://localhost:8000/api/v1'
+
+// Estado
+const asuntos = ref([])
+const clientes = ref([])
+const cargando = ref(false)
+const mensaje = ref({ texto: '', tipo: '' })
+
+// Formulario de Asunto
+const mostrarFormulario = ref(false)
+const formulario = ref({
+  id: null,
+  nombre: '',
+  tipo: '',
+  descripcion: '',
+  asistentes: []
+})
+
+// Filtros para asistentes fijos
+const busquedaAsistentesFijos = ref('')
+const filtroSectorAsistentesFijos = ref('')
+
+// Historial de Instancias
+const mostrarHistorial = ref(false)
+const historialAsunto = ref(null)
+const expandidosState = ref({}) // Mapeo: { registroId: boolean }
+const asistentesState = ref({}) // Mapeo: { registroId: [] }
+
+// Registro de Asistentes
+const mostrarRegistroAsistentes = ref(false)
+const asuntoActual = ref(null)
+const registroAsuntoSeleccionado = ref('')
+const busquedaCliente = ref('')
+const filtroSector = ref('')
+const clientesSeleccionados = ref([])
+
+// Métodos helpers
+const formatTipo = (tipo) => {
+  const tipos = {
+    reunion: 'Reunión',
+    taller: 'Taller',
+    entrega_semillas: 'Entrega de Semillas',
+    mercado: 'Mercado Campesino',
+    gira: 'Gira/Visita Técnica',
+    charla: 'Charla/Capacitación',
+    capacitacion: 'Charla/Capacitación', // Compatibilidad con datos antiguos
+    otro: 'Otro'
+  }
+  return tipos[tipo] || tipo
+}
+
+const getBadgeClass = (tipo) => {
+  const clases = {
+    reunion: 'tipo-reunion',
+    taller: 'tipo-taller',
+    entrega_semillas: 'tipo-semillas',
+    mercado: 'tipo-mercado',
+    gira: 'tipo-gira',
+    charla: 'tipo-charla',
+    capacitacion: 'tipo-charla', // Compatibilidad con datos antiguos
+    otro: 'tipo-otro'
+  }
+  return clases[tipo] || ''
+}
+
+const formatFecha = (fecha) => {
+  if (!fecha) return '—'
+  const date = new Date(fecha)
+  return new Intl.DateTimeFormat('es-CL', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  }).format(date)
+}
+
+const getUltimaFecha = (asunto) => {
+  if (!asunto.registros || asunto.registros.length === 0) return null
+  const fechas = asunto.registros.map(r => new Date(r.fecha)).sort((a, b) => b - a)
+  return formatFecha(fechas[0])
+}
+
+// Computed
+const totalInstancias = computed(() => {
+  return asuntos.value.reduce((sum, a) => sum + (a.total_instancias || 0), 0)
+})
+
+const totalAsistentes = computed(() => {
+  let total = 0
+  asuntos.value.forEach(asunto => {
+    if (asunto.registros) {
+      total += asunto.registros.reduce((sum, r) => sum + (r.total_asistentes || 0), 0)
+    }
+  })
+  return total
+})
+
+const sectoresUnicos = computed(() => {
+  return [...new Set(clientes.value.map(c => c.sector).filter(Boolean))]
+})
+
+const clientesFiltrados = computed(() => {
+  // Si hay un asunto abierto, filtrar solo sus asistentes fijos
+  if (asuntoActual.value && asuntoActual.value.asistentes) {
+    const idsAsistentes = asuntoActual.value.asistentes.map(a => 
+      typeof a === 'object' ? a.id : a
+    )
+    
+    return clientes.value.filter(cliente => {
+      // Validar que el cliente esté asignado al asunto
+      if (!idsAsistentes.includes(cliente.id)) {
+        return false
+      }
+      
+      const matchBusqueda = !busquedaCliente.value || 
+        cliente.rut?.toLowerCase().includes(busquedaCliente.value.toLowerCase()) ||
+        `${cliente.nombres} ${cliente.apellidos}`.toLowerCase().includes(busquedaCliente.value.toLowerCase())
+      
+      const matchSector = !filtroSector.value || cliente.sector === filtroSector.value
+      
+      return matchBusqueda && matchSector
+    })
+  }
+  
+  // Si no hay asunto abierto, no mostrar clientes
+  return []
+})
+
+const clientesFiltradosAsistentes = computed(() => {
+  return clientes.value.filter(cliente => {
+    const matchBusqueda = !busquedaAsistentesFijos.value || 
+      cliente.rut?.toLowerCase().includes(busquedaAsistentesFijos.value.toLowerCase()) ||
+      `${cliente.nombres} ${cliente.apellidos}`.toLowerCase().includes(busquedaAsistentesFijos.value.toLowerCase())
+    
+    const matchSector = !filtroSectorAsistentesFijos.value || cliente.sector === filtroSectorAsistentesFijos.value
+    
+    return matchBusqueda && matchSector
+  })
+})
+
+// API Calls
+const cargarAsuntos = async () => {
+  try {
+    cargando.value = true
+    const response = await api.get(`/asuntos/`)
+    asuntos.value = response.data.results || response.data
+  } catch (error) {
+    if (error.response?.status === 401) {
+      mostrarMensaje('Sesión expirada. Por favor, vuelve a iniciar sesión.', 'error')
+      setTimeout(() => {
+        router.push('/login')
+      }, 2000)
+    } else {
+      mostrarMensaje('Error al cargar asuntos', 'error')
+    }
+    console.error(error)
+  } finally {
+    cargando.value = false
+  }
+}
+
+const cargarClientes = async () => {
+  try {
+    const response = await api.get(`/clientes/?page_size=500`)
+    clientes.value = response.data.results || response.data
+  } catch (error) {
+    console.error('Error al cargar clientes:', error)
+  }
+}
+
+const guardarAsunto = async () => {
+  try {
+    cargando.value = true
+    
+    // Validar campos requeridos
+    if (!formulario.value.nombre || !formulario.value.tipo) {
+      mostrarMensaje('Nombre y tipo son requeridos', 'error')
+      cargando.value = false
+      return
+    }
+    
+    // Solo enviar los campos que el backend espera
+    const payload = {
+      nombre: formulario.value.nombre.trim(),
+      tipo: formulario.value.tipo,
+      descripcion: formulario.value.descripcion?.trim() || '',
+      asistentes: Array.isArray(formulario.value.asistentes) ? formulario.value.asistentes : []
+    }
+    
+    if (formulario.value.id) {
+      const response = await api.patch(`/asuntos/${formulario.value.id}/`, payload)
+      mostrarMensaje('Asunto actualizado correctamente', 'success')
+    } else {
+      const response = await api.post(`/asuntos/`, payload)
+      mostrarMensaje('Asunto creado correctamente', 'success')
+    }
+    
+    cerrarFormulario()
+    await cargarAsuntos()
+  } catch (error) {
+    const errorMsg = error.response?.data?.detail || 
+                     error.response?.data?.nombre?.[0] || 
+                     JSON.stringify(error.response?.data) ||
+                     error.message || 
+                     'Error al guardar asunto'
+    mostrarMensaje(errorMsg, 'error')
+  } finally {
+    cargando.value = false
+  }
+}
+
+const eliminarAsunto = async (asunto) => {
+  if (!confirm(`¿Eliminar "${asunto.nombre}"? Esta acción no se puede deshacer.`)) {
+    return
+  }
+
+  try {
+    cargando.value = true
+    await api.delete(`/asuntos/${asunto.id}/`)
+    mostrarMensaje('Asunto eliminado correctamente', 'success')
+    await cargarAsuntos()
+  } catch (error) {
+    mostrarMensaje('Error al eliminar asunto', 'error')
+  } finally {
+    cargando.value = false
+  }
+}
+
+const registrarAsistentes = async () => {
+  if (!registroAsuntoSeleccionado.value || clientesSeleccionados.value.length === 0) {
+    mostrarMensaje('Debes seleccionar una instancia y al menos un asistente', 'error')
+    return
+  }
+
+  try {
+    cargando.value = true
+    
+    const asistentes = clientesSeleccionados.value.map(clienteId => ({
+      cliente_id: parseInt(clienteId),
+      presente: true
+    }))
+
+    // Asegurar que registro_asunto_id es un número
+    const registroAsuntoId = parseInt(registroAsuntoSeleccionado.value)
+
+    const response = await api.post(`/asistencias/registrar_asistentes/`, {
+      registro_asunto_id: registroAsuntoId,
+      asistentes: asistentes
+    })
+
+    const resultado = response.data
+    mostrarMensaje(
+      `✓ Registrado: ${resultado.creados} nuevos, ${resultado.actualizados} actualizados` +
+      (resultado.errores?.length ? `, ${resultado.errores.length} errores` : ''),
+      'success'
+    )
+
+    clientesSeleccionados.value = []
+    cerrarRegistroAsistentes()
+    await cargarAsuntos()
+  } catch (error) {
+    console.error('Error al registrar asistentes:', error.response?.data || error.message)
+    
+    if (error.response?.status === 401) {
+      router.push('/login')
+    } else {
+      const errorMsg = error.response?.data?.detail || error.message || 'Error al registrar asistentes'
+      mostrarMensaje(errorMsg, 'error')
+    }
+  } finally {
+    cargando.value = false
+  }
+}
+
+// Modal handlers
+const mostrarFormularioNuevo = () => {
+  formulario.value = {
+    id: null,
+    nombre: '',
+    tipo: '',
+    descripcion: ''
+  }
+  mostrarFormulario.value = true
+}
+
+const editarAsunto = (asunto) => {
+  // Solo copiar los campos que el backend espera
+  formulario.value = { 
+    id: asunto.id,
+    nombre: asunto.nombre,
+    tipo: asunto.tipo,
+    descripcion: asunto.descripcion,
+    asistentes: asunto.asistentes?.map(a => typeof a === 'object' ? a.id : a) || []
+  }
+  mostrarFormulario.value = true
+}
+
+const cerrarFormulario = () => {
+  mostrarFormulario.value = false
+  formulario.value = {
+    id: null,
+    nombre: '',
+    tipo: '',
+    descripcion: '',
+    asistentes: []
+  }
+  busquedaAsistentesFijos.value = ''
+  filtroSectorAsistentesFijos.value = ''
+}
+
+const verHistorial = async (asunto) => {
+  try {
+    const response = await api.get(`/asuntos/${asunto.id}/`)
+    historialAsunto.value = response.data
+    
+    // Inicializar estado reactivo para cada registro
+    expandidosState.value = {}
+    asistentesState.value = {}
+    
+    if (historialAsunto.value.registros && Array.isArray(historialAsunto.value.registros)) {
+      historialAsunto.value.registros.forEach(registro => {
+        expandidosState.value[registro.id] = false
+        asistentesState.value[registro.id] = []
+      })
+    }
+    
+    mostrarHistorial.value = true
+  } catch (error) {
+    console.error('Error al cargar historial:', error)
+    if (error.response?.status === 401) {
+      router.push('/login')
+    } else {
+      mostrarMensaje('Error al cargar historial', 'error')
+    }
+  }
+}
+
+const cerrarHistorial = () => {
+  mostrarHistorial.value = false
+  historialAsunto.value = null
+  expandidosState.value = {}
+  asistentesState.value = {}
+}
+
+const cargarAsistentesRegistro = async (registroId) => {
+  try {
+    if (!registroId) {
+      console.warn('Registro sin ID válido')
+      return
+    }
+
+    const response = await api.get(`/asistencias/?registro_asunto_id=${registroId}`)
+    const asistencias = response.data.results || response.data || []
+    
+    // Mapear asistencias a formato para mostrar
+    if (Array.isArray(asistencias) && asistencias.length > 0) {
+      asistentesState.value[registroId] = asistencias.map(asistencia => {
+        // El cliente puede venir como objeto anidado o como ID
+        let cliente_info = {}
+        
+        // Si cliente es un objeto con propiedades
+        if (typeof asistencia.cliente === 'object' && asistencia.cliente) {
+          cliente_info = asistencia.cliente
+        } 
+        // Si cliente es un ID, buscar en el array de clientes cargados
+        else if (typeof asistencia.cliente === 'number') {
+          const cliente = clientes.value.find(c => c.id === asistencia.cliente)
+          if (cliente) {
+            cliente_info = cliente
+          } else {
+            cliente_info = { id: asistencia.cliente }
+          }
+        }
+        // Si cliente_id (otro formato posible)
+        else if (asistencia.cliente_id) {
+          const cliente = clientes.value.find(c => c.id === asistencia.cliente_id)
+          if (cliente) {
+            cliente_info = cliente
+          } else {
+            cliente_info = { id: asistencia.cliente_id }
+          }
+        }
+        
+        const rut = cliente_info.rut || 'N/A'
+        const nombre = cliente_info.nombres && cliente_info.apellidos 
+          ? `${cliente_info.nombres} ${cliente_info.apellidos}` 
+          : cliente_info.nombre || 'Sin nombre'
+        
+        return {
+          id: asistencia.id,
+          cliente_rut: rut,
+          cliente_nombre: nombre.trim(),
+          presente: asistencia.presente === true || asistencia.presente === 'true'
+        }
+      })
+    } else {
+      asistentesState.value[registroId] = []
+    }
+    
+  } catch (error) {
+    asistentesState.value[registroId] = []
+    
+    // Mostrar error más específico
+    if (error.response?.status === 401) {
+      router.push('/login')
+    } else if (error.response?.status === 404) {
+      console.warn('Endpoint de asistencias no encontrado. URL: /asistencias/')
+    } else {
+      mostrarMensaje(`Error al cargar asistentes: ${error.message}`, 'error')
+    }
+  }
+}
+
+// Watcher para cargar asistentes cuando se expande un registro
+
+const verAsistentes = async (asunto) => {
+  try {
+    const response = await api.get(`/asuntos/${asunto.id}/`)
+    asuntoActual.value = response.data
+    registroAsuntoSeleccionado.value = ''
+    clientesSeleccionados.value = []
+    mostrarRegistroAsistentes.value = true
+  } catch (error) {
+    if (error.response?.status === 401) {
+      router.push('/login')
+    } else {
+      mostrarMensaje('Error al cargar asunto para registrar asistentes', 'error')
+    }
+  }
+}
+
+const cerrarRegistroAsistentes = () => {
+  mostrarRegistroAsistentes.value = false
+  asuntoActual.value = null
+  registroAsuntoSeleccionado.value = ''
+  clientesSeleccionados.value = []
+  busquedaCliente.value = ''
+  filtroSector.value = ''
+}
+
+const mostrarMensaje = (texto, tipo) => {
+  mensaje.value = { texto, tipo }
+  setTimeout(() => {
+    mensaje.value.texto = ''
+  }, 4000)
+}
+
+// Lifecycle
+onMounted(() => {
+  cargarAsuntos()
+  cargarClientes()
+})
+</script>
+
+<style scoped>
+* {
+  --primary: #1B6B4A;
+  --secondary: #2EA677;
+  --background: #EBF5F0;
+  --error: #E84545;
+  --text: #333;
+  --border: #ddd;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.asuntos-container {
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.asuntos-header {
+  margin-bottom: 2rem;
+}
+
+.asuntos-header h1 {
+  font-size: 2rem;
+  color: var(--primary);
+  margin: 0 0 0.5rem 0;
+}
+
+.subtitle {
+  color: #666;
+  margin: 0 0 1rem 0;
+  font-size: 0.95rem;
+}
+
+/* Messages */
+.mensaje {
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  animation: slideDown 0.3s ease;
+}
+
+.mensaje.success {
+  background: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.mensaje.error {
+  background: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.btn-close {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Stats */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.stat-card {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  border-left: 4px solid var(--primary);
+}
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: bold;
+  color: var(--primary);
+}
+
+.stat-label {
+  color: #666;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+/* Table */
+.asuntos-table-wrapper {
+  background: white;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.asuntos-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.asuntos-table thead {
+  background: var(--background);
+  border-bottom: 2px solid var(--border);
+}
+
+.asuntos-table th {
+  padding: 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.asuntos-table td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.asunto-row:hover {
+  background: var(--background);
+}
+
+.nombre {
+  font-weight: 500;
+  color: var(--primary);
+}
+
+.tipo-badge {
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tipo-reunion {
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+.tipo-taller {
+  background: #f3e5f5;
+  color: #7b1fa2;
+}
+
+.tipo-semillas {
+  background: #f1f8e9;
+  color: #558b2f;
+}
+
+.tipo-mercado {
+  background: #ffe0b2;
+  color: #e65100;
+}
+
+.tipo-gira {
+  background: #f0f4c3;
+  color: #9ccc65;
+}
+
+.tipo-charla {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.tipo-otro {
+  background: #eceff1;
+  color: #455a64;
+}
+
+.acciones {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.btn-action {
+  padding: 0.5rem 0.8rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.btn-historial {
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+.btn-historial:hover {
+  background: #1976d2;
+  color: white;
+}
+
+.btn-asistentes {
+  background: #f3e5f5;
+  color: #7b1fa2;
+}
+
+.btn-asistentes:hover {
+  background: #7b1fa2;
+  color: white;
+}
+
+.btn-editar {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.btn-editar:hover {
+  background: #e65100;
+  color: white;
+}
+
+.btn-eliminar {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.btn-eliminar:hover {
+  background: #c62828;
+  color: white;
+}
+
+.tabla-vacia {
+  padding: 3rem;
+  text-align: center;
+  color: #999;
+}
+
+/* Buttons */
+.btn-primary,
+.btn-secondary {
+  padding: 0.8rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #155039;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(27, 107, 74, 0.3);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: #f0f0f0;
+  color: var(--text);
+}
+
+.btn-secondary:hover {
+  background: #e0e0e0;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-content {
+  background: white;
+  border-radius: 8px;
+  padding: 2rem;
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  animation: slideUp 0.3s ease;
+  position: relative;
+}
+
+.modal-content.modal-lg {
+  max-width: 900px;
+}
+
+.modal-content.modal-asistentes {
+  max-height: 85vh;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.btn-close-modal {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #999;
+  transition: color 0.2s;
+}
+
+.btn-close-modal:hover {
+  color: var(--text);
+}
+
+.modal-content h2 {
+  color: var(--primary);
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+}
+
+.modal-subtitle {
+  color: #666;
+  font-size: 0.9rem;
+  margin: 0 0 1.5rem 0;
+}
+
+/* Forms */
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: var(--primary);
+  font-size: 0.95rem;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 1rem;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(27, 107, 74, 0.1);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  margin-top: 2rem;
+}
+
+/* Historial */
+.registros-list {
+  margin: 1.5rem 0;
+}
+
+.registro-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  background: var(--background);
+  margin-bottom: 1rem;
+}
+
+.registro-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.registro-fecha {
+  font-size: 0.9rem;
+}
+
+.fecha-label {
+  display: block;
+  padding: 0.5rem 1rem;
+  background: var(--secondary);
+  color: white;
+  border-radius: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.registro-info p {
+  margin: 0.5rem 0;
+  color: #666;
+  font-size: 0.95rem;
+}
+
+.registro-info strong {
+  color: var(--primary);
+}
+
+.registro-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: right;
+}
+
+.registro-stats .stat {
+  font-size: 0.9rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  transition: all 0.3s ease;
+}
+
+.stat-expandible {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: linear-gradient(135deg, #f0f9f6 0%, #e8f5f0 100%);
+  border: 1px solid var(--secondary);
+  color: var(--primary);
+  padding: 0.6rem 1rem !important;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.stat-expandible:hover {
+  background: #d4f1e7;
+  border-color: var(--primary);
+}
+
+.icon-expand {
+  display: inline-block;
+  width: 16px;
+  text-align: center;
+}
+
+.count-total {
+  background: var(--primary);
+  color: white;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-weight: bold;
+}
+
+.stats-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.stats-progress {
+  width: 100%;
+  height: 20px;
+  background: #e9ecef;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #ddd;
+}
+
+.progress-presente {
+  height: 100%;
+  background: linear-gradient(90deg, #4caf50 0%, #2e7d32 100%);
+  transition: width 0.5s ease;
+}
+
+.registro-stats .stat {
+  font-size: 0.9rem;
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.registro-stats .stat strong {
+  color: var(--primary);
+}
+
+.stat.presentes {
+  color: #2e7d32;
+  background: #f1f8f4;
+  padding: 0.5rem 0.75rem !important;
+  border-radius: 4px;
+}
+
+.stat.ausentes {
+  color: #c62828;
+  background: #fff3f3;
+  padding: 0.5rem 0.75rem !important;
+  border-radius: 4px;
+}
+
+.vacio {
+  padding: 2rem;
+  text-align: center;
+  color: #999;
+  background: var(--background);
+  border-radius: 8px;
+}
+
+/* Asistentes */
+.filtros {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.input-filtro,
+.select-filtro {
+  flex: 1;
+  min-width: 200px;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.input-filtro:focus,
+.select-filtro:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.clientes-checkbox-list {
+  background: var(--background);
+  border-radius: 8px;
+  padding: 1rem;
+  max-height: 400px;
+  overflow-y: auto;
+  margin-bottom: 1.5rem;
+}
+
+.info-contador {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+  color: #666;
+  font-size: 0.95rem;
+}
+
+.info-contador strong {
+  color: var(--primary);
+}
+
+.checkbox-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.checkbox-item:hover {
+  background: white;
+}
+
+.checkbox-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--primary);
+}
+
+.cliente-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  font-size: 0.9rem;
+}
+
+.cliente-card {
+  display: flex !important;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem !important;
+  background: #f8f9fa !important;
+  border: 1px solid #e9ecef !important;
+  border-radius: 6px !important;
+  transition: all 0.2s ease !important;
+}
+
+.cliente-card:hover {
+  background: #f0f3f7 !important;
+  border-color: var(--primary) !important;
+}
+
+.cliente-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.cliente-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: space-between;
+}
+
+.cliente-name {
+  font-weight: 500;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.rut {
+  font-weight: 600;
+  color: var(--primary);
+  font-family: 'Courier New', monospace;
+  font-size: 0.85rem;
+}
+
+.sector-badge {
+  background: var(--primary-light);
+  color: var(--primary);
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.count-highlight {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 1.1em;
+}
+
+.stat-expandible {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 !important;
+  font-size: inherit;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: color 0.2s ease;
+}
+
+.stat-expandible:hover {
+  color: var(--primary);
+}
+
+.icon-expand {
+  font-size: 0.75rem;
+  color: var(--primary);
+  transition: transform 0.2s ease;
+}
+
+.registro-asistentes {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #f8f9fa;
+  border-left: 3px solid var(--primary);
+  border-radius: 4px;
+}
+
+.asistentes-cargando {
+  text-align: center;
+  color: #666;
+  padding: 1rem;
+  font-size: 0.9rem;
+}
+
+.asistentes-list h4 {
+  margin: 0 0 0.75rem 0;
+  color: var(--text);
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--primary);
+}
+
+.asistentes-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.asistentes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.asistente-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.asistente-card:hover {
+  border-color: var(--primary);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.asistente-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+  color: white;
+  font-weight: bold;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.asistente-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.asistente-nombre {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.asistente-rut {
+  font-family: 'Courier New', monospace;
+  font-size: 0.85rem;
+  color: #666;
+  margin-top: 0.2rem;
+}
+
+.asistente-estado {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.badge-presente {
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  background-color: #d4edda;
+  color: #155724;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.badge-ausente {
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  background-color: #f8d7da;
+  color: #721c24;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.asistentes-vacio {
+  text-align: center;
+  color: #666;
+  padding: 1rem;
+  font-style: italic;
+}
+
+.count {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .asuntos-container {
+    padding: 1rem;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .asuntos-header h1 {
+    font-size: 1.5rem;
+  }
+
+  .modal-content {
+    width: 95%;
+    padding: 1.5rem;
+  }
+
+  .registro-header {
+    grid-template-columns: 1fr;
+  }
+
+  .registro-stats {
+    text-align: left;
+  }
+
+  .cliente-info {
+    grid-template-columns: 100px 1fr;
+  }
+
+  .sector {
+    text-align: left;
+  }
+
+  .acciones {
+    flex-direction: column;
+  }
+
+  .btn-action {
+    width: 100%;
+  }
+
+  .filtros {
+    flex-direction: column;
+  }
+
+  .input-filtro,
+  .select-filtro {
+    width: 100%;
+    min-width: unset;
+  }
+}
+</style>

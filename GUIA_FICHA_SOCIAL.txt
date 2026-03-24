@@ -1,0 +1,402 @@
+================================================================================
+GUÍA DE USO - VISTA FichaSocial.vue
+================================================================================
+
+Fecha: 23 de febrero de 2026
+Versión: 1.0
+Propósito: Gestión integral de fichas sociales de productores
+
+================================================================================
+DESCRIPCIÓN GENERAL
+================================================================================
+
+La vista "Ficha Social" es un módulo diseñado para completar y mantener la 
+información socioeconómica de los productores de INDAP. Permite visualizar
+qué productores NO tienen ficha social completa y registrar de forma intuitiva
+todos los datos necesarios.
+
+CARACTERÍSTICAS PRINCIPALES:
+✓ Listado automático de personas sin ficha social (ordenado ascendentemente)
+✓ Búsqueda rápida por nombre o RUT
+✓ Formulario dividido en 6 secciones principales
+✓ Edición/creación de registros en tiempo real
+✓ Gestión de carga familiar (agregar/eliminar)
+✓ Interfaz intuitiva con emojis para identificar secciones
+
+================================================================================
+RUTA DE ACCESO
+================================================================================
+
+URL:  http://localhost:3000/ficha-social
+Menú: Sidebar izquierdo → "Ficha Social" (icono 📋)
+Ruta: /ficha-social
+
+REQUISITOS:
+- Usuario debe estar autenticado (token JWT válido)
+- Permisos de lectura en /api/v1/clientes/
+- Permisos de CRUD en endpoints de fichas sociales
+
+================================================================================
+ESTRUCTURA DE LA VISTA
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        FICHA SOCIAL - LAYOUT                          │
+├──────────────────────┬──────────────────────────────────────────────────┤
+│                      │                                                  │
+│  PANEL IZQUIERDO     │           PANEL DERECHO - FORMULARIO             │
+│  (sticky, 1 col)     │           (scrollable, 3 cols)                   │
+│                      │                                                  │
+│ 1. Búsqueda          │ HEADER: Datos del cliente seleccionado           │
+│    ├─ Input texto    │                                                  │
+│                      │ SECCIONES (cada una con botón guardar):          │
+│ 2. Lista de clientes │                                                  │
+│    ├─ Ordenados A-Z  │ 1️⃣  🏠 Información del Hogar                   │
+│    ├─ Sin ficha      │     - Luz eléctrica (bool)                      │
+│    ├─ Click para     │     - Agua potable (bool)                       │
+│    │  seleccionar    │     - Rol en registro (texto)                   │
+│    └─ Filtrados      │                                                  │
+│       por búsqueda   │ 2️⃣  🏥 Información de Salud                    │
+│                      │     - Enfermedades diagnosticadas               │
+│                      │     - ¿Toma medicamentos? (checkbox)            │
+│                      │     - Nombres medicamentos                      │
+│                      │     - Controles médicos realizados              │
+│                      │                                                  │
+│                      │ 3️⃣  🤝 Redes de Apoyo                          │
+│                      │     - Redes que conoce                          │
+│                      │     - Redes que participa                       │
+│                      │     - Redes de apoyo disponibles                │
+│                      │                                                  │
+│                      │ 4️⃣  👨‍👩‍👧‍👦 Carga Familiar                    │
+│                      │     - Tabla de familiares existentes            │
+│                      │     - Formulario para agregar nuevos            │
+│                      │     - Botón eliminar por familia                │
+│                      │                                                  │
+│                      │ 5️⃣  📊 Registro Social de Hogares              │
+│                      │     - ¿Posee registro? (checkbox)              │
+│                      │     - Puntaje                                   │
+│                      │     - ¿Está actualizado? (checkbox)            │
+│                      │     - Fecha de actualización                    │
+│                      │                                                  │
+│                      │ 6️⃣  📝 Anotaciones y Observaciones            │
+│                      │     - Necesidades identificadas                │
+│                      │     - Observaciones generales                  │
+│                      │     - Recomendaciones propuestas               │
+│                      │                                                  │
+│                      │ BOTONES FINALES:                               │
+│                      │ - Cerrar (vuelve a lista vacía)                │
+│                      │ - Guardar Ficha Completa                       │
+└──────────────────────┴──────────────────────────────────────────────────┘
+
+================================================================================
+FLUJO DE TRABAJO (PASO A PASO)
+================================================================================
+
+PASO 1: ACCEDER A LA VISTA
+  → Ir a /ficha-social desde el menú sidebar
+  → La vista carga automáticamente lista de clientes sin ficha social
+
+PASO 2: BUSCAR CLIENTE
+  → (Opcional) Escribir en el cuadro de búsqueda por nombre o RUT
+  → La lista se filtra en tiempo real
+  → Ejemplo: escribir "Juan" mostrará todos los Juanes
+
+PASO 3: SELECCIONAR CLIENTE
+  → Click en el cliente de la lista izquierda
+  → Su información se carga en el panel derecho
+  → Botón se resalta verde (border-emerald-500)
+  → Se muestra header con datos del cliente
+
+PASO 4: COMPLETAR SECCIONES (En cualquier orden)
+  
+  a) HOGAR:
+     - Seleccionar si tiene luz eléctrica (Sí/No)
+     - Seleccionar si tiene agua potable (Sí/No)
+     - Entrar rol en registro (ej: JEFE DE HOGAR, VERTIENTE)
+     - Click "Guardar Hogar" → confirmación
+
+  b) SALUD:
+     - Escribir enfermedades (separadas por coma)
+     - Check si toma medicamentos
+     - Si toma, escribir medicamentos (separados por coma)
+     - Escribir qué controles médicos hace
+     - Click "Guardar Salud" → confirmación
+
+  c) REDES:
+     - Escribir redes que CONOCE
+     - Escribir redes en que PARTICIPA
+     - Escribir redes de apoyo disponibles
+     - Click "Guardar Redes" → confirmación
+
+  d) CARGA FAMILIAR:
+     - Tabla muestra familia existente
+     - Para agregar familiar:
+       • Seleccionar parentesco (hijo, padre, etc)
+       • Escribir nombre completo
+       • Escribir edad
+       • Escribir RUT (opcional)
+       • Escribir ocupación
+       • Seleccionar escolaridad
+       • Click "Agregar Familiar"
+     - Para eliminar: Click ✕ en la fila
+
+  e) REGISTRO SOCIAL:
+     - Check si posee registro (aparecerá campo puntaje)
+     - Ingresar puntaje (ej: 4500, NO SABE)
+     - Check si está actualizado (aparecerá campo fecha)
+     - Seleccionar fecha
+     - Click "Guardar Registro Social" → confirmación
+
+  f) ANOTACIONES:
+     - Escribir necesidades identificadas
+     - Escribir observaciones generales
+     - Escribir recomendaciones propuestas
+     - Click "Guardar Anotaciones" → confirmación
+
+PASO 5: FINALIZAR
+  → Click "Guardar Ficha Completa" al final
+  → Todas las secciones se guardan juntas
+  → Cliente desaparece de la lista (ya tiene ficha)
+  → Lista se recarga automáticamente
+
+================================================================================
+CAMPOS POR SECCIÓN - DETALLES TÉCNICOS
+================================================================================
+
+1. HOGAR (Endpoint: /api/v1/hogar/)
+   ┌─────────────────────────────────────────────────────────────┐
+   │ Campo              │ Tipo     │ Ejemplo                       │
+   ├─────────────────────────────────────────────────────────────┤
+   │ persona_principal  │ int      │ 1 (ID del cliente)           │
+   │ luz                │ boolean  │ true                         │
+   │ agua               │ boolean  │ true                         │
+   │ rol                │ string   │ "JEFE DE HOGAR"              │
+   └─────────────────────────────────────────────────────────────┘
+
+2. INFORMACIÓN DE SALUD (Endpoint: /api/v1/informacion-salud/)
+   ┌─────────────────────────────────────────────────────────────┐
+   │ Campo              │ Tipo     │ Ejemplo                       │
+   ├─────────────────────────────────────────────────────────────┤
+   │ persona            │ int      │ 1                            │
+   │ enfermedad         │ string   │ "ARTROSIS, HIPERTENSIÓN"    │
+   │ toma_medicamentos  │ boolean  │ true                         │
+   │ medicamentos       │ string   │ "ENALAPRIL, DICLOFENACO"    │
+   │ controles_medicos  │ string   │ "RONDA MÉDICA MENSUAL"      │
+   └─────────────────────────────────────────────────────────────┘
+
+3. REDES DE APOYO (Endpoint: /api/v1/redes/)
+   ┌─────────────────────────────────────────────────────────────┐
+   │ Campo              │ Tipo     │ Ejemplo                       │
+   ├─────────────────────────────────────────────────────────────┤
+   │ persona            │ int      │ 1                            │
+   │ redes_conoce       │ string   │ "JJVV, CLUB DEPORTIVO"      │
+   │ redes_participa    │ string   │ "JJVV, APR"                 │
+   │ redes_apoyo        │ string   │ "HERMANA, HIJO, PRIMA"      │
+   └─────────────────────────────────────────────────────────────┘
+
+4. CARGA FAMILIAR (Endpoint: /api/v1/carga-familiar/)
+   ┌─────────────────────────────────────────────────────────────┐
+   │ Campo              │ Tipo     │ Ejemplo/Valores              │
+   ├─────────────────────────────────────────────────────────────┤
+   │ hogar              │ int      │ 1                            │
+   │ parentesco         │ string   │ hijo|padre|madre|abuelo|...  │
+   │ nombre             │ string   │ "JUAN PEREZ GARCÍA"          │
+   │ edad               │ int      │ 20                           │
+   │ rut                │ string   │ "20.000.000-0" (opcional)    │
+   │ ocupacion          │ string   │ "Estudiante"                 │
+   │ escolaridad        │ string   │ sin_estudios|basica_...      │
+   └─────────────────────────────────────────────────────────────┘
+
+5. REGISTRO SOCIAL (Endpoint: /api/v1/registro-social/)
+   ┌─────────────────────────────────────────────────────────────┐
+   │ Campo              │ Tipo     │ Ejemplo                       │
+   ├─────────────────────────────────────────────────────────────┤
+   │ persona            │ int      │ 1                            │
+   │ posee_registro     │ boolean  │ true                         │
+   │ puntaje            │ string   │ "4500" o "NO SABE"          │
+   │ actualizado        │ boolean  │ true                         │
+   │ fecha_actualizacion│ date     │ "2026-02-23"                │
+   └─────────────────────────────────────────────────────────────┘
+
+6. ANOTACIONES (Endpoint: /api/v1/anotaciones/)
+   ┌─────────────────────────────────────────────────────────────┐
+   │ Campo              │ Tipo     │ Ejemplo                       │
+   ├─────────────────────────────────────────────────────────────┤
+   │ hogar              │ int      │ 1                            │
+   │ necesidades        │ string   │ "Materiales construcción"    │
+   │ observaciones      │ string   │ "Familia vulnerable"         │
+   │ recomendaciones    │ string   │ "Actualizar registro social" │
+   └─────────────────────────────────────────────────────────────┘
+
+================================================================================
+VALIDACIONES Y RESTRICCIONES
+================================================================================
+
+CAMPOS REQUERIDOS:
+• Nombre y parentesco (obligatorios en carga familiar)
+• RUT (en cliente base, no en familiares)
+
+VALIDACIONES AUTOMÁTICAS:
+• Si no hay hogar, no se pueden agregar familiares
+• Si no se ha guardado hogar primero, anotaciones no se guardan
+• Valores booleanos se resetean a null si no se selecciona opción
+
+LIMITACIONES:
+• Usuario debe tener permisos de CRUD en cada endpoint
+• Las modificaciones se guardan una sección a la vez
+• No hay draft automático, guardar es inmediato
+
+================================================================================
+ARQUITECTURA TÉCNICA
+================================================================================
+
+ARCHIVOS CLAVE:
+• src/views/FichaSocial.vue      - Vista principal (742 líneas)
+• src/api/fichas-sociales.js     - API centralizada (funciones CRUD)
+• src/router/index.js             - Ruta agregada al router
+• src/components/sidebar.vue     - Enlace agregado
+
+FLUJO DE DATOS:
+  1. onMounted() → cargarClientesSinFicha()
+     └─ GET /clientes/
+        └─ Filtra clientes sin ficha_completa
+        └─ Ordena A-Z por nombres
+
+  2. Click cliente → seleccionarCliente(cliente)
+     └─ GET /hogar/por-cliente/{clienteId}/
+     └─ GET /carga-familiar/por-hogar/{hogarId}/
+     └─ Carga datos existentes en refs de formulario
+
+  3. Click guardar → guardarHogar/Salud/etc()
+     ├─ POST /hogar/ (si es nuevo)
+     └─ PATCH /hogar/{id}/ (si existe)
+        └─ Actualiza registrosExistentes ref
+
+  4. Click guardar completo → enviarFichaSocial()
+     └─ Promise.all() de todas las funciones guardar
+     └─ Recarga lista de clientes
+
+VARIABLES REACTIVAS PRINCIPALES:
+• todosLosClientes[]          - Lista de todos los clientes del sistema
+• clienteSeleccionado         - Cliente actual en edición
+• fichaForm                   - Objeto con 6 secciones principales
+• familiaresActuales[]        - Familiares del cliente
+• registrosExistentes         - IDs de registros para UPDATE
+
+COMPUTED PROPERTIES:
+• clientesSinFicha            - Filtra sin ficha (ascendente)
+• clientesFiltrados           - Aplica búsqueda
+
+================================================================================
+CÓDIGOS DE ERROR Y SOLUCIONES
+================================================================================
+
+❌ "No hay personas sin ficha social"
+   → Todas las personas ya tienen ficha social completada
+   → Solución: Crear nuevos clientes sin ficha en /clientes endpoint
+
+❌ "Error cargando clientes"
+   → No hay conexión con el servidor
+   → Token expirado
+   → Solución: Verificar conexión, re-autenticarse
+
+❌ "Error al guardar la información del hogar"
+   → Datos inválidos (ej: null en campos requeridos)
+   → Permisos insuficientes
+   → Solución: Revisar datos ingresados, contactar admin
+
+❌ "Complete al menos el nombre y parentesco"
+   → Intentó agregar familiar sin llenar campos obligatorios
+   → Solución: Llenar nombre y seleccionar parentesco
+
+================================================================================
+EJEMPLOS DE USO
+================================================================================
+
+CASO 1: NUEVO PRODUCTOR CON FAMILIA
+  1. Buscar "Carlos Fuentes" → Click
+  2. Llenar Hogar: Luz=Sí, Agua=Sí, Rol="JEFE DE HOGAR"
+  3. Guardar Hogar
+  4. Llenar Salud: Enfermedad="HIPERTENSIÓN", Medicamentos="ENALAPRIL"
+  5. Guardar Salud
+  6. Agregar 3 familiares:
+     - Esposa María (madre)
+     - Hijo Juan (hijo, 18 años)
+     - Abuelo Roberto (abuelo)
+  7. Guardar Registro Social: Posee=Sí, Puntaje="4200"
+  8. Guardar ficha completa
+
+CASO 2: ACTUALIZAR INFORMACIÓN
+  1. Seleccionar cliente que YA tiene ficha
+   → (No aparece en lista porque tiene ficha_completa=true)
+  2. Si necesita editar, usar vista de Productor o Dashboard
+
+CASO 3: BUSCAR RÁPIDAMENTE
+  1. Escribir "20.0" en búsqueda → filtra por RUT
+  2. Click en cliente
+  3. Modificar secciones necesarias
+  4. Guardar
+
+================================================================================
+INTEGRACIÓN CON OTRAS VISTAS
+================================================================================
+
+DASHBOARD:
+  ← Puede mostrar estadística de "Fichas completadas"
+  ← Link rápido a FichaSocial si alguien no tiene ficha
+
+PRODUCTORES:
+  → Desde tabla de productores NO hay link a FichaSocial
+  → Razón: FichaSocial es para clientes sin ficha
+  → Productores.vue es para editar datos de quien YA tiene ficha
+
+ASUNTOS:
+  → Sin relación directa
+  → FichaSocial es módulo independiente
+
+LOGIN:
+  → Antes de acceder a FichaSocial, user debe estar autenticado
+  → Token guarda acceso
+
+================================================================================
+PREGUNTAS FRECUENTES
+================================================================================
+
+P: ¿Puedo editar la ficha social de alguien que ya la completó?
+R: No desde esta vista. La vista FichaSocial solo muestra clientes sin ficha.
+   Para editar a quién ya tiene ficha, usar dashboard o crear nueva API.
+
+P: ¿Qué pasa si guardo Hogar pero no guardo Salud?
+R: Se guardará el hogar, pero la ficha no aparecer "completa" hasta llenar
+   todos los campos. Puedes volver después.
+
+P: ¿Puedo agregar familiares sin crear hogar primero?
+R: No, el formulario necesita hogar_id. Guarda hogar primero.
+
+P: ¿Qué significa "Ordenado ascendentemente"?
+R: Los clientes se muestran A-Z por nombre (alfabéticamente ascendente).
+
+P: ¿Cómo elimino un cliente?
+R: No puedes desde FichaSocial. Usa el endpoint DELETE /clientes/{id}/ 
+   directamente o desde admin.
+
+================================================================================
+MEJORAS FUTURAS SUGERIDAS
+================================================================================
+
+✓ Agregar validación de RUT en carga familiar
+✓ Permitir editar fichas ya completadas
+✓ Agregar export a PDF
+✓ Historial de cambios (quién cambió qué y cuándo)
+✓ Cargar datos desde archivo (CSV/Excel)
+✓ Fotos/adjuntos en ficha
+✓ Búsqueda avanzada (por sector, fecha, etc)
+✓ Progress bar de completitud de ficha
+
+================================================================================
+FIN DE DOCUMENTO
+================================================================================
+
+Fecha actualización: 23 de febrero de 2026
+Versión: 1.0
+Autor: Sistema INDAP

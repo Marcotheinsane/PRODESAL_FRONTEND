@@ -1,0 +1,364 @@
+╔════════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                    ║
+║                    FICHA SOCIAL - VISTA FINAL (PANTALLA COMPLETA)                 ║
+║                                                                                    ║
+╚════════════════════════════════════════════════════════════════════════════════════╝
+
+═══════════════════════════════════════════════════════════════════════════════════════
+
+LAYOUT GENERAL (DESKTOP - ≥768px):
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                                    HEADER                                       │
+│  Ficha Social                                                                   │
+│  Gestión de información socioeconómica de productores                           │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────┬────────────────────────────────────────────────────┐
+│  PANEL IZQUIERDO         │  PANEL DERECHO - FORMULARIO                        │
+│  (sticky, 1 columna)     │  (scrollable, 3 columnas)                          │
+├──────────────────────────┼────────────────────────────────────────────────────┤
+│                          │                                                    │
+│ ╔════════════════════╗   │ ┌────────────────────────────────────────────────┐ │
+│ ║ Personas sin       ║   │ │ [Avatar] Carlos Fuentes                        │ │
+│ ║ Ficha Social       ║   │ │         RUT: 12.345.678-9                     │ │
+│ ╚════════════════════╝   │ └────────────────────────────────────────────────┘ │
+│                          │                                                    │
+│ ┌────────────────────┐   │ ┌──────────────────────────────────────────────┐  │
+│ │ Buscar por nombre..│   │ │ 🏠 INFORMACIÓN DEL HOGAR                   │  │
+│ └────────────────────┘   │ │ ┌──────────────────────────────────────────┐ │  │
+│                          │ │ │ Acceso luz eléctrica:  [Sí / No]         │ │  │
+│ ┌────────────────────┐   │ │ │ Acceso agua potable:   [Sí / No]         │ │  │
+│ │ ☑ Carlos Fuentes   │   │ │ │ Rol en registro:       [____________]    │ │  │
+│ │   12.345.678-9     │   │ │ │                        [Guardar Hogar]   │ │  │
+│ └────────────────────┘   │ └──────────────────────────────────────────────┘  │
+│                          │                                                    │
+│ ┌────────────────────┐   │ ┌──────────────────────────────────────────────┐  │
+│ │ ○ Juan Pérez       │   │ │ 🏥 INFORMACIÓN DE SALUD                    │  │
+│ │   15.234.567-8     │   │ │ ┌──────────────────────────────────────────┐ │  │
+│ └────────────────────┘   │ │ │ Enfermedades:        [_____________]      │ │  │
+│                          │ │ │ ☑ ¿Toma medicamentos?                    │ │  │
+│ ┌────────────────────┐   │ │ │   Medicamentos:      [_____________]      │ │  │
+│ │ ○ María García     │   │ │ │ Controles médicos:   [_____________]      │ │  │
+│ │   14.123.456-7     │   │ │ │                      [Guardar Salud]      │ │  │
+│ └────────────────────┘   │ └──────────────────────────────────────────────┘  │
+│                          │                                                    │
+│ ┌────────────────────┐   │ ┌──────────────────────────────────────────────┐  │
+│ │ ○ Roberto López    │   │ │ 🤝 REDES DE APOYO                         │  │
+│ │   13.098.765-4     │   │ │ ┌──────────────────────────────────────────┐ │  │
+│ └────────────────────┘   │ │ │ Redes que conoce:    [_____________]      │ │  │
+│                          │ │ │ Redes que participa: [_____________]      │ │  │
+│ (max-h-96 overflow)      │ │ │ Redes de apoyo:      [_____________]      │ │  │
+│                          │ │ │                      [Guardar Redes]      │ │  │
+│                          │ └──────────────────────────────────────────────┘  │
+│                          │                                                    │
+│                          │ ┌──────────────────────────────────────────────┐  │
+│                          │ │ 👨‍👩‍👧‍👦 CARGA FAMILIAR                        │  │
+│                          │ │ ┌──────────────────────────────────────────┐ │  │
+│                          │ │ │ Parentesco│Nombre │Edad│RUT│Ocupación│✕│ │  │
+│                          │ │ ├──────────────────────────────────────────┤ │  │
+│                          │ │ │ Madre    │María  │ 58│ --│Dueña casa│ │ │  │
+│                          │ │ │ Hijo     │Juan   │ 22│ --│Estudiante│ │ │  │
+│                          │ │ └──────────────────────────────────────────┘ │  │
+│                          │ │                                              │  │
+│                          │ │ --- Agregar Nuevo Familiar ---              │  │
+│                          │ │ [Parentesco] [Nombre] [Edad] [RUT] [Ocupac]│  │
+│                          │ │ [Escolaridad]       [➕ Agregar Familiar]    │  │
+│                          │ └──────────────────────────────────────────────┘  │
+│                          │                                                    │
+│                          │ ┌──────────────────────────────────────────────┐  │
+│                          │ │ 📊 REGISTRO SOCIAL DE HOGARES              │  │
+│                          │ │ ┌──────────────────────────────────────────┐ │  │
+│                          │ │ │ ☑ ¿Posee Registro Social de Hogares?   │ │  │
+│                          │ │ │   Puntaje: [________________]            │ │  │
+│                          │ │ │ ☑ ¿Está actualizado?                    │ │  │
+│                          │ │ │   Fecha:   [__________]                  │ │  │
+│                          │ │ │            [Guardar Registro]            │ │  │
+│                          │ └──────────────────────────────────────────────┘  │
+│                          │                                                    │
+│                          │ ┌──────────────────────────────────────────────┐  │
+│                          │ │ 📝 ANOTACIONES Y OBSERVACIONES             │  │
+│                          │ │ ┌──────────────────────────────────────────┐ │  │
+│                          │ │ │ Necesidades identificadas:               │ │  │
+│                          │ │ │ [_________________________________]      │ │  │
+│                          │ │ │                                          │ │  │
+│                          │ │ │ Observaciones generales:                 │ │  │
+│                          │ │ │ [_________________________________]      │ │  │
+│                          │ │ │                                          │ │  │
+│                          │ │ │ Recomendaciones propuestas:              │ │  │
+│                          │ │ │ [_________________________________]      │ │  │
+│                          │ │ │                                          │ │  │
+│                          │ │ │            [Guardar Anotaciones]        │ │  │
+│                          │ └──────────────────────────────────────────────┘  │
+│                          │                                                    │
+│                          │ ┌────────────────────────────────────────────────┐│
+│                          │ │      [Cerrar]    [✓ Guardar Ficha Completa]  ││
+│                          │ └────────────────────────────────────────────────┘│
+│                          │                                                    │
+└──────────────────────────┴────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════════════
+
+VISTA SIN CLIENTE SELECCIONADO:
+
+┌─────────────────────────┬──────────────────────────────────────────────────┐
+│ Panel izquierdo (igual) │                                                  │
+│ Lista de clientes       │  [Icono 📋]                                       │
+│                         │                                                  │
+│                         │  Selecciona una persona para completar su        │
+│                         │  ficha social                                    │
+│                         │                                                  │
+│                         │  (Pantalla vacía hasta seleccionar)              │
+└─────────────────────────┴──────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════════════
+
+VISTA MÓVIL (<768px):
+
+Stack vertical: lista arriba, formulario abajo
+
+┌──────────────────────────────────────┐
+│         HEADER                       │
+│  Ficha Social                        │
+└──────────────────────────────────────┘
+
+┌──────────────────────────────────────┐
+│ Personas sin Ficha Social            │
+│ ┌────────────────────────────────────┐│
+│ │ Buscar por nombre...               ││
+│ └────────────────────────────────────┘│
+│                                       │
+│ ┌────────────────────────────────────┐│
+│ │ ☑ Carlos Fuentes                   ││
+│ │   12.345.678-9                     ││
+│ └────────────────────────────────────┘│
+│                                       │
+│ ┌────────────────────────────────────┐│
+│ │ ○ Juan Pérez                       ││
+│ │   15.234.567-8                     ││
+│ └────────────────────────────────────┘│
+└──────────────────────────────────────┘
+
+┌──────────────────────────────────────┐
+│ FORMULARIO (Varias pantallas)        │
+│                                       │
+│ [Avatar] Carlos Fuentes              │
+│ RUT: 12.345.678-9                   │
+│                                       │
+│ ┌────────────────────────────────────┐│
+│ │ 🏠 INFORMACIÓN DEL HOGAR           ││
+│ │ [Luz:          ] [Agua:       ]    ││
+│ │ [Rol:          ]                   ││
+│ │ [Guardar Hogar]                    ││
+│ └────────────────────────────────────┘│
+│                                       │
+│ ┌────────────────────────────────────┐│
+│ │ 🏥 INFORMACIÓN DE SALUD            ││
+│ │ [Enfermedades:                    ]││
+│ │ ☑ ¿Toma medicamentos?             ││
+│ │ [Medicamentos:                    ]││
+│ │ [Controles:                       ]││
+│ │ [Guardar Salud]                    ││
+│ └────────────────────────────────────┘│
+│                                       │
+│ ... (resto de secciones)             │
+└──────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════════════
+
+COLORES Y ESTADOS VISUALES:
+
+BOTONES:
+  [Guardar Familia]  → Emerald-600 (verde oscuro)
+                     HOVER: Emerald-700
+                     DISABLED: Gray-400
+
+  [Cerrar]          → Gray-200 (gris claro)
+                     HOVER: Gray-300
+
+INPUTS:
+  Border:           Gray-300 (gris neutro)
+  Focus ring:       Emerald-500 (verde brillante, 2px)
+  Background:       White
+
+CARDS:
+  Border:           Gray-200
+  Background:       White
+  Shadow:           sm (sombra pequeña)
+  Padding:          6 (1.5rem)
+
+SELECCIÓN DE CLIENTE:
+  Activo:           Border-emerald-500 (2px)
+                    Background-emerald-50
+
+  Inactivo:         Border-gray-200
+                    HOVER: Border-emerald-300
+                    Background-white
+
+TABLAS:
+  Header row:       bg-gray-50
+  Data rows:        border-gray-200 divide-y
+  HOVER:            bg-gray-50
+  Text seleccionado:font-semibold text-emerald-700
+
+═══════════════════════════════════════════════════════════════════════════════════════
+
+EMOJIS UTILIZADOS:
+
+  🏠  Hogar / Vivienda
+  🏥  Salud / Médico
+  🤝  Redes / Apoyo / Comunidad
+  👨‍👩‍👧‍👦  Familia
+  📊  Estadísticas / Registro Social
+  📝  Notas / Anotaciones
+  📋  Ficha / Documento
+  ✓   Éxito / Guardar
+  ✕   Eliminar / Cerrar
+  ➕  Agregar / Nuevo
+  ☑/○  Checkbox seleccionado/no seleccionado
+
+═══════════════════════════════════════════════════════════════════════════════════════
+
+ANIMACIONES Y TRANSICIONES:
+
+Botones:
+  - transition-all duration-200
+  - hover:bg-[color-oscuro]
+  - disabled:opacity-50 disabled:cursor-not-allowed
+
+Inputs:
+  - transition-all
+  - focus:ring-2 focus:ring-emerald-500
+  - focus:border-transparent
+
+Listas de clientes:
+  - hover:border-emerald-300
+  - border-2 transition-all
+
+Tablas:
+  - hover:bg-gray-50 transition-colors
+
+═══════════════════════════════════════════════════════════════════════════════════════
+
+ESTADOS DEL SISTEMA:
+
+CARGANDO:
+  - Spinner o texto "Cargando información..."
+  - var: cargandoDatos = true
+  - Muestra mientras se obtienen datos del cliente
+
+ENVIANDO:
+  - Botón deshabilitado durante guardado
+  - Botón muestra "Guardando..."
+  - var: enviando = true
+
+SIN CLIENTE SELECCIONADO:
+  - Panel central muestra viewport vacío
+  - Mensaje: "Selecciona una persona..."
+  - Todas las secciones ocultas
+
+CLIENTE SELECCIONADO:
+  - Header con datos visible
+  - Todas las secciones visibles
+  - Botones funcionales
+  - Lista izquierda con cliente resaltado
+
+═══════════════════════════════════════════════════════════════════════════════════════
+
+FLUJO DE INTERACCIÓN:
+
+1. PÁGINA CARGA
+   ↓
+2. API: GET /clientes/
+   ↓
+3. Filtra clientes sin ficha_completa
+   ↓
+4. Ordena A-Z por nombres
+   ↓
+5. Renderiza lista en panel izquierdo
+
+6. USUARIO BUSCA (opcional)
+   ↓
+7. Filtra lista en tiempo real
+   ↓
+8. Muestra resultados que coinciden
+
+9. USUARIO CLICKS EN CLIENTE
+   ↓
+10. Variables:
+    - clienteSeleccionado = cliente
+    - cargandoDatos = true
+   ↓
+11. API: GET /hogar/por-cliente/{id}/
+    API: GET /carga-familiar/por-hogar/{id}/
+    (Paralelo)
+   ↓
+12. Rellena fichaForm con datos existentes
+    Rellena familiaresActuales[]
+    Actualiza registrosExistentes IDs
+   ↓
+13. cargandoDatos = false
+    Formulario visible
+
+14. USUARIO LLENA SECCIÓN
+    ↓
+15. Valida campos requeridos
+    ↓
+16. Click "Guardar [Sección]"
+    ↓
+17. Si nuevo: POST /endpoint/
+    Si existe: PATCH /endpoint/{id}/
+    ↓
+18. Alert "✓ Guardado"
+    Actualiza registrosExistentes.id
+
+19. USUARIO AGREGA FAMILIAR
+    ↓
+20. Valida: nombre + parentesco requeridos
+    ↓
+21. POST /carga-familiar/
+    ↓
+22. Agrega a familiaresActuales[]
+    ↓
+23. Tabla se actualiza
+    ↓
+24. Form se limpia
+
+25. USUARIO FINALIZA FICHA
+    ↓
+26. Click "Guardar Ficha Completa"
+    ↓
+27. enviando = true
+    ↓
+28. Promise.all([guardarHogar, guardarSalud, ...])
+    ↓
+29. Todas las secciones se guardan simultáneamente
+    ↓
+30. API: GET /clientes/ (recarga)
+    ↓
+31. Cliente desaparece de lista
+    ↓
+32. clienteSeleccionado = null
+    ↓
+33. Panel derecho vacío de nuevo
+
+═══════════════════════════════════════════════════════════════════════════════════════
+
+VALIDACIONES VISUALES:
+
+✓ INPUT VÁLIDO (En foco):
+  ├─ Border: Gray-300
+  ├─ Ring: Emerald-500 (2px)
+  └─ Cursor: Azul
+
+✓ CHECKBOX MARCADO:
+  └─ ☑ Azul / Input relacionado visible
+
+✓ SELECCIÓN DROPDOWN:
+  └─ Opción visible, con fondo hover
+
+✗ CAMPO REQUERIDO VACÍO:
+  └─ Border roja (en caso de error)
+  └─ Mensaje en rojo
+
+═══════════════════════════════════════════════════════════════════════════════════════
